@@ -11,7 +11,7 @@ const initialForm = {
   acceptedTerms: false
 };
 
-export default function Register({ onShowLogin }) {
+export default function Register({ onShowLogin, onVerificationRequired }) {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -59,15 +59,18 @@ export default function Register({ onShowLogin }) {
     }
 
     try {
-      await registerUser({
+      const data = await registerUser({
         nome: form.nome.trim(),
         email: form.email.trim(),
         senha: form.senha
       });
 
-      setForm(initialForm);
-      setMessage("Conta criada com sucesso. Agora entre com seu email e senha.");
+      onVerificationRequired(data.email || form.email.trim().toLowerCase());
     } catch (erro) {
+      if (erro?.data?.detail?.code === "ACCOUNT_PENDING_VERIFICATION") {
+        onVerificationRequired(form.email.trim().toLowerCase());
+        return;
+      }
       setError(getRegisterErrorMessage(erro));
     } finally {
       setLoading(false);

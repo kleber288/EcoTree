@@ -1,4 +1,5 @@
 import asyncio
+import os
 from decimal import Decimal
 import sqlite3
 import sys
@@ -30,6 +31,7 @@ from schemas import (  # noqa: E402
     TreeAddPoints,
     UserCreate,
     UserLogin,
+    VerifyEmailRequest,
 )
 
 
@@ -297,11 +299,26 @@ class ApiDatabaseTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def register(self, email="ana@example.com", nome="Ana Teste"):
-        return users.cadastrar_usuario(UserCreate(
-            nome=nome,
-            email=email,
-            senha="segredo123"
-        ))
+        with patch.dict(
+            os.environ,
+            {"ECOTREE_VERIFICATION_SECRET": "legacy-suite-test-secret"},
+        ):
+            with patch("routes.users.send_verification_email") as sender:
+                response = users.cadastrar_usuario(UserCreate(
+                    nome=nome,
+                    email=email,
+                    senha="segredo123"
+                ))
+            code = sender.call_args.args[1]
+            users.verificar_email(VerifyEmailRequest(
+                email=response["email"],
+                code=code,
+            ))
+        user = database.executar_select_um(
+            select(database.users_table.c.id, database.users_table.c.email)
+            .where(database.users_table.c.email == response["email"])
+        )
+        return {**response, "usuario": user}
 
     def login(self, email="ana@example.com", senha="segredo123"):
         return users.login_usuario(UserLogin(email=email, senha=senha))
@@ -343,6 +360,7 @@ class ApiDatabaseTests(unittest.TestCase):
             "goals",
             "tree_status",
             "schema_migrations",
+            "email_verifications",
         }.issubset(tables))
 
     def test_register_duplicate_login_and_users_me(self):
@@ -381,19 +399,14 @@ class ApiDatabaseTests(unittest.TestCase):
     def test_json_contracts_for_core_flows(self):
         register_response = self.register("contratos@example.com")
         self.assertEqual(set(register_response.keys()), {
-            "mensagem",
+            "message",
+            "requires_email_verification",
+            "email",
             "usuario",
-            "arvore",
         })
         self.assertEqual(set(register_response["usuario"].keys()), {
             "id",
-            "nome",
             "email",
-        })
-        self.assertEqual(set(register_response["arvore"].keys()), {
-            "nivel",
-            "nome_nivel",
-            "pontos",
         })
 
         usuario_logado = self.auth_payload("contratos@example.com")

@@ -1,16 +1,25 @@
 from typing import Optional, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserCreate(BaseModel):
     nome: str = Field(..., min_length=3)
-    email: str = Field(..., min_length=5)
+    email: EmailStr
     senha: str = Field(..., min_length=6)
 
 
 class UserLogin(BaseModel):
-    email: str = Field(..., min_length=5)
+    email: EmailStr
     senha: str = Field(..., min_length=6)
+
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(..., pattern=r"^\d{6}$")
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
 
 
 class TransactionCreate(BaseModel):

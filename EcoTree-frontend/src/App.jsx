@@ -10,6 +10,7 @@ import Profile from "./pages/Profile.jsx";
 import Register from "./pages/Register.jsx";
 import Transactions from "./pages/Transactions.jsx";
 import Tree from "./pages/Tree.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
 import { clearToken, getCurrentUser, getToken } from "./services/api.js";
 
 const pages = {
@@ -25,7 +26,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [userLoading, setUserLoading] = useState(() => Boolean(getToken()));
   const [activePage, setActivePage] = useState("dashboard");
-  const [authPage, setAuthPage] = useState("login");
+  const [authPage, setAuthPage] = useState(
+    () => window.location.pathname === "/verificar-email" ? "verify" : "login"
+  );
+  const [pendingEmail, setPendingEmail] = useState(
+    () => sessionStorage.getItem("pendingVerificationEmail") || ""
+  );
   const [showIntroduction, setShowIntroduction] = useState(false);
 
   useEffect(() => {
@@ -42,6 +48,22 @@ export default function App() {
     window.addEventListener("auth:logout", handleLogout);
     return () => window.removeEventListener("auth:logout", handleLogout);
   }, []);
+
+  useEffect(() => {
+    function handlePopState() {
+      setAuthPage(
+        window.location.pathname === "/verificar-email" ? "verify" : "login"
+      );
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  function showAuthPage(page) {
+    const path = page === "verify" ? "/verificar-email" : "/";
+    window.history.pushState({}, "", path);
+    setAuthPage(page);
+  }
 
   useEffect(() => {
     let active = true;
@@ -97,14 +119,43 @@ export default function App() {
   }
 
   if (!token) {
+    if (authPage === "verify") {
+      return (
+        <VerifyEmail
+          initialEmail={pendingEmail}
+          onVerified={(email) => {
+            sessionStorage.removeItem("pendingVerificationEmail");
+            setPendingEmail(email);
+            showAuthPage("login");
+          }}
+          onShowLogin={() => showAuthPage("login")}
+        />
+      );
+    }
+
     if (authPage === "register") {
-      return <Register onShowLogin={() => setAuthPage("login")} />;
+      return (
+        <Register
+          onShowLogin={() => showAuthPage("login")}
+          onVerificationRequired={(email) => {
+            sessionStorage.setItem("pendingVerificationEmail", email);
+            setPendingEmail(email);
+            showAuthPage("verify");
+          }}
+        />
+      );
     }
 
     return (
       <Login
         onLogin={handleLogin}
-        onShowRegister={() => setAuthPage("register")}
+        onShowRegister={() => showAuthPage("register")}
+        initialEmail={pendingEmail}
+        onVerifyEmail={(email) => {
+          sessionStorage.setItem("pendingVerificationEmail", email);
+          setPendingEmail(email);
+          showAuthPage("verify");
+        }}
       />
     );
   }

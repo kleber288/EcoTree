@@ -232,6 +232,9 @@ DATABASE_URL=
 ECOTREE_ACCESS_TOKEN_EXPIRE_MINUTES=60
 ECOTREE_DATABASE_FILE=ecotree.db
 ECOTREE_CORS_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
+RESEND_API_KEY=
+ECOTREE_FROM_EMAIL=EcoTree <no-reply@seu-dominio-verificado.com>
+ECOTREE_VERIFICATION_SECRET=
 ```
 
 Para deploy online, `ECOTREE_SECRET_KEY` deve ser obrigatoriamente trocada por uma chave forte e privada. Tambem configure `ECOTREE_ENV=production` e `DATABASE_URL` no backend online. Em producao, a API nao inicia sem `DATABASE_URL`, evitando SQLite no sistema de arquivos temporario do Render. Nao commite `.env` real.
@@ -271,6 +274,8 @@ Um passo a passo separado esta em `DEPLOY.md`.
 ### Usuarios
 
 - `POST /users/register` - cria usuario e arvore inicial.
+- `POST /users/verify-email` - confirma novos cadastros com codigo de 6 digitos.
+- `POST /users/resend-verification` - reenvia o codigo com intervalo minimo.
 - `POST /users/login` - autentica usuario e retorna `access_token`.
 - `GET /users/me` - retorna o usuario autenticado pelo token.
 - `GET /users/` - lista usuarios; exige JWT.

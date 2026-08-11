@@ -3,8 +3,13 @@ import AuthField from "../components/auth/AuthField.jsx";
 import AuthLayout from "../components/auth/AuthLayout.jsx";
 import { loginUser, saveToken } from "../services/api.js";
 
-export default function Login({ onLogin, onShowRegister }) {
-  const [email, setEmail] = useState("");
+export default function Login({
+  onLogin,
+  onShowRegister,
+  onVerifyEmail,
+  initialEmail = ""
+}) {
+  const [email, setEmail] = useState(initialEmail);
   const [senha, setSenha] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,6 +23,8 @@ export default function Login({ onLogin, onShowRegister }) {
     return erro?.message || "Não foi possível entrar agora. Tente novamente em instantes.";
   }
 
+  const needsVerification = error === "EMAIL_NOT_VERIFIED";
+
   async function handleSubmit(event) {
     event.preventDefault();
     setLoading(true);
@@ -29,7 +36,11 @@ export default function Login({ onLogin, onShowRegister }) {
       saveToken(data.access_token);
       onLogin();
     } catch (erro) {
-      setError(getLoginErrorMessage(erro));
+      if (erro?.data?.detail?.code === "EMAIL_NOT_VERIFIED") {
+        setError("EMAIL_NOT_VERIFIED");
+      } else {
+        setError(getLoginErrorMessage(erro));
+      }
     } finally {
       setLoading(false);
     }
@@ -90,10 +101,22 @@ export default function Login({ onLogin, onShowRegister }) {
           <span>Esqueci minha senha</span>
         </div>
 
-        {error && (
+        {error && !needsVerification && (
           <p className="alert error auth-alert" id="login-form-error" role="alert">
             {error}
           </p>
+        )}
+        {needsVerification && (
+          <div className="alert error auth-alert" id="login-form-error" role="alert">
+            <p>Confirme seu e-mail antes de entrar.</p>
+            <button
+              className="redesign-text-button"
+              type="button"
+              onClick={() => onVerifyEmail(email.trim().toLowerCase())}
+            >
+              Verificar e-mail
+            </button>
+          </div>
         )}
 
         <button

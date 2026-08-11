@@ -67,10 +67,13 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!response.ok) {
+    const detail = typeof data === "object" ? data.detail : null;
     const message =
-      typeof data === "object"
-        ? data.detail || data.mensagem || "Erro ao acessar a API."
-        : data || "Erro ao acessar a API.";
+      typeof detail === "object"
+        ? detail.message
+        : typeof data === "object"
+          ? detail || data.message || data.mensagem || "Erro ao acessar a API."
+          : data || "Erro ao acessar a API.";
 
     throw new ApiError(message, response.status, data);
   }
@@ -91,6 +94,22 @@ export function registerUser(userData) {
     method: "POST",
     auth: false,
     body: userData
+  });
+}
+
+export function verifyEmail(payload) {
+  return apiRequest("/users/verify-email", {
+    method: "POST",
+    auth: false,
+    body: payload
+  });
+}
+
+export function resendVerification(email) {
+  return apiRequest("/users/resend-verification", {
+    method: "POST",
+    auth: false,
+    body: { email }
   });
 }
 

@@ -11,6 +11,7 @@ from sqlalchemy import (
     MetaData,
     Numeric,
     DateTime,
+    Boolean,
     Table,
     Text,
     create_engine,
@@ -30,6 +31,7 @@ import config
 
 MIGRATION_SPLIT_TREE_POINTS = "20260716_split_tree_points"
 MIGRATION_SUPABASE_RLS_SECURITY = "20260717_secure_supabase_public_tables"
+MIGRATION_EMAIL_VERIFICATION = "20260723_email_verification"
 
 APPLICATION_TABLE_NAMES = (
     "users",
@@ -37,6 +39,7 @@ APPLICATION_TABLE_NAMES = (
     "goals",
     "tree_status",
     "schema_migrations",
+    "email_verifications",
 )
 
 SUPABASE_DATA_API_ROLES = (
@@ -58,6 +61,32 @@ users_table = Table(
     Column("email", Text, nullable=False, unique=True),
     Column("senha", Text, nullable=False),
     Column("created_at", DateTime, server_default=text("CURRENT_TIMESTAMP")),
+    Column(
+        "email_verified",
+        Boolean,
+        nullable=False,
+        server_default=text("0"),
+    ),
+    sqlite_autoincrement=True,
+)
+
+email_verifications_table = Table(
+    "email_verifications",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column(
+        "user_id",
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("purpose", Text, nullable=False),
+    Column("code_digest", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("attempts", Integer, nullable=False, server_default=text("0")),
+    Column("used_at", DateTime(timezone=True)),
+    Column("invalidated_at", DateTime(timezone=True)),
     sqlite_autoincrement=True,
 )
 
@@ -117,6 +146,11 @@ Index(
 )
 Index("ix_goals_user_id", goals_table.c.user_id)
 Index("ix_tree_status_user_id", tree_status_table.c.user_id)
+Index(
+    "ix_email_verifications_user_purpose",
+    email_verifications_table.c.user_id,
+    email_verifications_table.c.purpose,
+)
 
 _engine: Engine | None = None
 
@@ -444,7 +478,8 @@ def _migracao_seguranca_supabase_rls(conn: Connection) -> None:
                 'transactions',
                 'goals',
                 'tree_status',
-                'schema_migrations'
+                'schema_migrations',
+                'email_verifications'
             ]
             LOOP
                 EXECUTE format(
@@ -486,10 +521,25 @@ def _migracao_seguranca_supabase_rls(conn: Connection) -> None:
     )
 
 
+def _migracao_verificacao_email(conn: Connection) -> None:
+    colunas = _colunas_da_tabela(conn, "users")
+
+    if "email_verified" not in colunas:
+        boolean_type = "BOOLEAN" if conn.dialect.name == "postgresql" else "INTEGER"
+        default_value = "TRUE" if conn.dialect.name == "postgresql" else "1"
+        conn.execute(text(
+            "ALTER TABLE users ADD COLUMN email_verified "
+            f"{boolean_type} NOT NULL DEFAULT {default_value}"
+        ))
+
+    _registrar_migracao_se_necessario(conn, MIGRATION_EMAIL_VERIFICATION)
+
+
 def criar_tabelas():
     try:
         with get_engine().begin() as conn:
             metadata.create_all(conn)
+            _migracao_verificacao_email(conn)
             _migracao_separar_pontos_arvore(conn)
             _migracao_seguranca_supabase_rls(conn)
     except SQLAlchemyError:

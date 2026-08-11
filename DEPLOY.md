@@ -52,9 +52,35 @@ ECOTREE_SECRET_KEY=uma-chave-forte-e-privada
 ECOTREE_ENV=production
 ECOTREE_ACCESS_TOKEN_EXPIRE_MINUTES=60
 ECOTREE_CORS_ORIGINS=https://eco-tree-ten.vercel.app
+RESEND_API_KEY=re_exemplo_sem_valor_real
+ECOTREE_FROM_EMAIL=EcoTree <no-reply@seu-dominio-verificado.com>
+ECOTREE_VERIFICATION_SECRET=gere-uma-chave-longa-e-aleatoria
 ```
 
 Use uma `ECOTREE_SECRET_KEY` nova no ambiente online. Nao use a chave de exemplo em producao. Com `ECOTREE_ENV=production`, o backend nao deve iniciar se essa chave estiver ausente. Tambem nao deve iniciar sem `DATABASE_URL`, porque o SQLite local nao e seguro no sistema de arquivos temporario do Render.
+
+### Verificacao de e-mail com Resend
+
+1. Crie uma conta no Resend e gere uma API key restrita ao envio.
+2. Em Domains, adicione e verifique um dominio configurando os registros DNS pedidos.
+3. Use em `ECOTREE_FROM_EMAIL` um remetente pertencente ao dominio verificado.
+4. O dominio de teste `resend.dev` serve apenas para testes limitados e nao substitui
+   a verificacao do seu dominio para enviar normalmente aos usuarios.
+5. Guarde `RESEND_API_KEY` e `ECOTREE_VERIFICATION_SECRET` somente no backend do
+   Render. Nunca crie variaveis `VITE_*` com esses valores.
+
+Gere `ECOTREE_VERIFICATION_SECRET` com o mesmo comando criptografico mostrado abaixo
+para `ECOTREE_SECRET_KEY`, mas gere um valor independente. Nao grave o resultado em
+arquivos versionados.
+
+Na Vercel nenhuma variavel nova e necessaria para a verificacao. O frontend continua
+precisando somente de `VITE_API_URL`; Resend e HMAC sao responsabilidades exclusivas
+do backend.
+
+O `render.yaml` nao configura disco persistente. Isto nao causa perda do banco de
+producao atual porque o backend exige PostgreSQL externo via `DATABASE_URL` quando
+`ECOTREE_ENV=production`. Se essa protecao for removida e SQLite for usado no plano
+atual do Render, o arquivo podera ser perdido em deploys ou reinicios.
 
 Para gerar uma chave forte no PowerShell:
 

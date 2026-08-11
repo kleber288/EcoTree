@@ -6309,6 +6309,27 @@ dd {
   white-space: nowrap;
 }
 
+.verify-email-card {
+  gap: 20px;
+}
+
+.verification-code-input {
+  min-height: 58px;
+  text-align: center;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.45em;
+  font-variant-numeric: tabular-nums;
+}
+
+.verify-email-card > .redesign-text-button {
+  justify-self: center;
+}
+
+.auth-alert p {
+  margin: 0 0 8px;
+}
+
 .topbar-actions {
   display: inline-flex;
   flex: 0 0 auto;
