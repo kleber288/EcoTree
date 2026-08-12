@@ -10,6 +10,7 @@ import Profile from "./pages/Profile.jsx";
 import Register from "./pages/Register.jsx";
 import Transactions from "./pages/Transactions.jsx";
 import Tree from "./pages/Tree.jsx";
+import Tips from "./pages/Tips.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import { clearToken, getCurrentUser, getToken } from "./services/api.js";
 
@@ -18,14 +19,19 @@ const pages = {
   tree: Tree,
   transactions: Transactions,
   goals: Goals,
+  tips: Tips,
   profile: Profile
 };
+
+function getPageFromPath() {
+  return window.location.pathname === "/dicas" ? "tips" : "dashboard";
+}
 
 export default function App() {
   const [token, setToken] = useState(() => getToken());
   const [currentUser, setCurrentUser] = useState(null);
   const [userLoading, setUserLoading] = useState(() => Boolean(getToken()));
-  const [activePage, setActivePage] = useState("dashboard");
+  const [activePage, setActivePage] = useState(getPageFromPath);
   const [authPage, setAuthPage] = useState(
     () => window.location.pathname === "/verificar-email" ? "verify" : "login"
   );
@@ -54,6 +60,7 @@ export default function App() {
       setAuthPage(
         window.location.pathname === "/verificar-email" ? "verify" : "login"
       );
+      setActivePage(getPageFromPath());
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -102,6 +109,7 @@ export default function App() {
   }, [token]);
 
   function handleLogin() {
+    window.history.replaceState({}, "", "/");
     setToken(getToken());
     setActivePage("dashboard");
     setAuthPage("login");
@@ -116,6 +124,16 @@ export default function App() {
     setActivePage("dashboard");
     setAuthPage("login");
     setShowIntroduction(false);
+  }
+
+  function handleNavigate(page) {
+    const nextPath = page === "tips" ? "/dicas" : "/";
+
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+
+    setActivePage(page);
   }
 
   if (!token) {
@@ -184,14 +202,16 @@ export default function App() {
     <AppLayout
       activePage={activePage}
       profile={currentUser}
-      onNavigate={setActivePage}
+      onNavigate={handleNavigate}
       onLogout={handleLogout}
     >
-      <ActivePage
-        currentUser={currentUser}
-        onNavigate={setActivePage}
-        onLogout={handleLogout}
-      />
+      <div className="page-transition" key={activePage}>
+        <ActivePage
+          currentUser={currentUser}
+          onNavigate={handleNavigate}
+          onLogout={handleLogout}
+        />
+      </div>
     </AppLayout>
   );
 }

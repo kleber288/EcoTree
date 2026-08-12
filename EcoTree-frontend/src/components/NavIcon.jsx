@@ -1,3 +1,5 @@
+import tipsIcon from "../assets/navigation/tips.svg";
+
 const iconProps = {
   "aria-hidden": "true",
   fill: "none",
@@ -44,6 +46,8 @@ export default function NavIcon({ name }) {
           <path d="M12 12h.01" />
         </svg>
       );
+    case "tips":
+      return <img src={tipsIcon} alt="" aria-hidden="true" />;
     case "profile":
       return (
         <svg {...iconProps}>

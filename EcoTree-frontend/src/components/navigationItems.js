@@ -28,6 +28,13 @@ export const navigationItems = [
     ariaLabel: "Ir para Metas"
   },
   {
+    id: "tips",
+    label: "Dicas",
+    shortLabel: "Dicas",
+    icon: "tips",
+    ariaLabel: "Ir para Dicas"
+  },
+  {
     id: "profile",
     label: "Perfil",
     shortLabel: "Perfil",
